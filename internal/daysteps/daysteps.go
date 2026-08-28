@@ -1,13 +1,54 @@
 package daysteps
 
+import (
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/Yandex-Practicum/tracker/internal/personaldata"
+	"github.com/Yandex-Practicum/tracker/internal/spentenergy"
+)
+
 type DaySteps struct {
-	// TODO: добавить поля
+	Steps    int
+	Duration time.Duration
+	personaldata.Personal
 }
 
 func (ds *DaySteps) Parse(datastring string) (err error) {
-	// TODO: реализовать функцию
+	trimedString := strings.Split(datastring, ",")
+	if len(trimedString) != 2 {
+		return fmt.Errorf("неверное количество параметров тренировки")
+	}
+	steps, err := strconv.Atoi(trimedString[0])
+	if err != nil {
+		return err
+	}
+	if steps <= 0 {
+		return fmt.Errorf("некорректное количество шагов")
+	}
+	ds.Steps = steps
+	duration, err := time.ParseDuration(trimedString[1])
+	if err != nil {
+		return err
+	}
+	if duration <= 0 {
+		return fmt.Errorf("некорректная длительность тренировки")
+	}
+	ds.Duration = duration
+	return nil
 }
 
 func (ds DaySteps) ActionInfo() (string, error) {
-	// TODO: реализовать функцию
+	distance := spentenergy.Distance(ds.Steps, ds.Height)
+	spentCalories, err := spentenergy.WalkingSpentCalories(ds.Steps, ds.Weight, ds.Height, ds.Duration)
+	if err != nil {
+		return "", err
+	}
+	s := fmt.Sprintf(
+		"Количество шагов: %d.\nДистанция составила %.2f км.\nВы сожгли %.2f ккал.\n",
+		ds.Steps, distance, spentCalories,
+	)
+	return s, nil
 }
